@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FutbolStats Pro</title>
+<script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --g1:#16a34a;--g2:#15803d;--gd:#14532d;
+  --bg:#060d14;--bg2:#0d1b2a;--bg3:#1a2d42;--bg4:#243447;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.13);
+  --txt:#f0f4f8;--muted:#7a9bb5;--accent:#22d46d;
+  --red:#ef4444;--yellow:#f59e0b;--blue:#3b82f6;
+}
+html,body{min-height:100vh;background:var(--bg);color:var(--txt);font-family:'Outfit',sans-serif;font-size:14px}
+#app{max-width:900px;margin:0 auto;padding:0 16px 60px}
+
+/* HEADER */
+.hero{background:var(--bg2);border-bottom:1px solid var(--border2);padding:14px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;margin:0 -16px 28px}
+.logo-wrap{display:flex;align-items:center;gap:10px}
+.logo-icon{width:38px;height:38px;background:var(--g1);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:22px}
+.logo-text{font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:2px;color:var(--accent)}
+.logo-sub{font-size:9px;color:var(--muted);letter-spacing:1.2px;text-transform:uppercase;margin-top:-3px}
+.nav-pills{display:flex;gap:4px;background:var(--bg3);padding:4px;border-radius:10px}
+.pill{border:none;background:transparent;color:var(--muted);padding:7px 14px;border-radius:7px;cursor:pointer;font-family:'Outfit',sans-serif;font-size:12px;font-weight:500;transition:all 0.2s;white-space:nowrap}
+.pill.active{background:var(--g1);color:#fff}
+.lang-toggle{background:var(--bg3);border:1px solid var(--border2);color:var(--muted);padding:7px 14px;border-radius:20px;cursor:pointer;font-size:11px;font-weight:600;letter-spacing:0.5px;transition:all 0.2s}
+.lang-toggle:hover{color:var(--txt);border-color:var(--g1)}
+
+/* SECTIONS */
+.section{animation:fadeUp 0.3s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.sec-title{font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:1.5px;color:var(--accent);margin-bottom:18px;display:flex;align-items:center;gap:12px}
+.sec-title::after{content:'';flex:1;height:1px;background:var(--border2)}
+
+/* CARDS */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:22px}
+.card-sm{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:16px}
+
+/* MATCH PREVIEW */
+.match-preview{background:var(--bg3);border-radius:14px;padding:18px 22px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;border:1px solid var(--border2);margin-bottom:18px}
+.team-side{display:flex;align-items:center;gap:12px}
+.team-side.away{flex-direction:row-reverse;text-align:right}
+.team-logo{width:46px;height:46px;border-radius:50%;object-fit:contain;background:#fff;padding:4px;border:2px solid var(--border2);flex-shrink:0}
+.team-logo-fallback{width:46px;height:46px;border-radius:50%;background:var(--bg4);border:2px solid var(--border2);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;color:var(--muted);font-weight:700}
+.team-name-lg{font-weight:700;font-size:16px;color:var(--txt)}
+.team-role{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.8px;margin-top:2px}
+.score-center{text-align:center}
+.score-inputs{display:flex;align-items:center;gap:8px;justify-content:center}
+.score-in{text-align:center!important;width:56px!important;font-size:22px!important;font-weight:700!important;padding:8px 4px!important}
+.score-sep{font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--muted)}
+.score-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.8px;margin-top:6px}
+
+/* FORM */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-grid .full{grid-column:1/-1}
+.fgroup{display:flex;flex-direction:column;gap:6px}
+.flabel{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.8px}
+input,select{background:var(--bg3);border:1px solid var(--border2);color:var(--txt);padding:10px 14px;border-radius:8px;font-family:'Outfit',sans-serif;font-size:13px;outline:none;width:100%;transition:border-color 0.2s}
+input:focus,select:focus{border-color:var(--g1);box-shadow:0 0 0 3px rgba(22,163,74,0.15)}
+input.err{border-color:var(--red)}
+input.ok{border-color:var(--accent)}
+select option{background:var(--bg2);color:var(--txt)}
+.ferr{font-size:11px;color:var(--red);min-height:15px}
+
+/* REGEX PANEL */
+.rx-panel{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px;padding:14px 16px;background:var(--bg3);border-radius:10px;border:1px dashed rgba(34,212,109,0.2)}
+.rx-hdr{grid-column:1/-1;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:4px;font-weight:700}
+.rx-item{display:flex;align-items:center;gap:8px;font-size:12px}
+.rx-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;transition:background 0.3s,box-shadow 0.3s}
+.rx-ok{background:var(--accent);box-shadow:0 0 6px rgba(34,212,109,0.5)}
+.rx-no{background:rgba(255,255,255,0.1)}
+
+/* BUTTONS */
+.btn{padding:11px 24px;border-radius:9px;border:none;cursor:pointer;font-family:'Outfit',sans-serif;font-size:13px;font-weight:600;transition:all 0.2s}
+.btn-green{background:var(--g1);color:#fff}
+.btn-green:hover{background:#15803d;transform:translateY(-1px)}
+.btn-ghost{background:var(--bg3);color:var(--muted);border:1px solid var(--border2)}
+.btn-ghost:hover{color:var(--txt)}
+.btn-red{background:transparent;color:var(--red);border:1px solid rgba(239,68,68,0.3);font-size:11px;padding:5px 12px;border-radius:6px;cursor:pointer;font-family:'Outfit',sans-serif;font-weight:600}
+.btn-red:hover{background:rgba(239,68,68,0.1)}
+
+/* TOAST */
+.toast-wrap{position:fixed;bottom:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.toast{padding:13px 20px;border-radius:10px;font-size:13px;font-weight:500;animation:toastIn 0.3s ease;max-width:320px;pointer-events:auto}
+@keyframes toastIn{from{transform:translateX(80px);opacity:0}to{transform:translateX(0);opacity:1}}
+.toast-ok{background:#064e1e;border:1px solid var(--g1);color:var(--accent)}
+.toast-err{background:#450a0a;border:1px solid var(--red);color:#fca5a5}
+
+/* MATCH HISTORY CARDS */
+.mhc{background:var(--bg2);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:12px;transition:border-color 0.2s,transform 0.2s}
+.mhc:hover{border-color:rgba(34,212,109,0.25);transform:translateY(-1px)}
+.mhc-body{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:16px 20px}
+.mhc-team{display:flex;align-items:center;gap:10px}
+.mhc-team.away{flex-direction:row-reverse}
+.mhc-logo{width:32px;height:32px;border-radius:50%;object-fit:contain;background:#fff;padding:3px;border:1px solid var(--border2)}
+.mhc-logo-fb{width:32px;height:32px;border-radius:50%;background:var(--bg4);display:flex;align-items:center;justify-content:center;font-size:14px;border:1px solid var(--border2);font-weight:700;color:var(--muted)}
+.mhc-name{font-weight:600;font-size:14px}
+.mhc-score-wrap{text-align:center}
+.mhc-score{font-family:'Bebas Neue',sans-serif;font-size:32px;color:var(--accent);letter-spacing:3px;line-height:1}
+.badge{display:inline-block;font-size:10px;font-weight:700;padding:2px 10px;border-radius:10px;text-transform:uppercase;letter-spacing:0.5px;margin-top:4px}
+.badge-h{background:rgba(34,212,109,0.12);color:var(--accent)}
+.badge-a{background:rgba(239,68,68,0.12);color:#fca5a5}
+.badge-d{background:rgba(245,158,11,0.12);color:var(--yellow)}
+.mhc-footer{background:var(--bg3);padding:9px 20px;display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--muted)}
+
+/* API */
+.api-cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.api-card-hdr{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.league-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)}
+.league-row:last-child{border-bottom:none}
+.lpos{font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--muted);width:24px;text-align:center}
+.llogo{width:26px;height:26px;object-fit:contain;background:#fff;border-radius:50%;padding:2px;flex-shrink:0}
+.llogo-fb{width:26px;height:26px;border-radius:50%;background:var(--bg4);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;color:var(--muted)}
+.lname{font-size:13px;font-weight:600;flex:1}
+.lsub{font-size:10px;color:var(--muted);margin-top:1px}
+.lpts{font-family:'Bebas Neue',sans-serif;font-size:20px;color:var(--accent)}
+.spinner{display:inline-block;width:22px;height:22px;border:2px solid var(--border2);border-top-color:var(--g1);border-radius:50%;animation:spin 0.7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.api-status-pill{font-size:10px;font-weight:700;padding:3px 12px;border-radius:10px;letter-spacing:0.5px}
+.api-live{background:rgba(34,212,109,0.12);color:var(--accent)}
+.api-demo{background:rgba(245,158,11,0.12);color:var(--yellow)}
+
+/* STATS */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px}
+.stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:18px;text-align:center}
+.stat-n{font-family:'Bebas Neue',sans-serif;font-size:42px;color:var(--accent);line-height:1}
+.stat-l{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-top:5px}
+
+/* TX LOG */
+.tx-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);font-size:12px}
+.tx-row:last-child{border-bottom:none}
+.tx-d{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.tx-ok-d{background:var(--accent)}
+.tx-err-d{background:var(--red)}
+.tx-rb-d{background:var(--yellow)}
+.tx-t{color:var(--muted);min-width:55px;font-size:11px;font-family:'Courier New',monospace}
+.tx-s{font-size:10px;padding:2px 9px;border-radius:6px;font-weight:700;letter-spacing:0.5px}
+.tx-s-ok{background:rgba(34,212,109,0.1);color:var(--accent)}
+.tx-s-rb{background:rgba(245,158,11,0.1);color:var(--yellow)}
+.tx-s-err{background:rgba(239,68,68,0.1);color:#fca5a5}
+
+.empty-state{text-align:center;padding:48px 20px;color:var(--muted)}
+.empty-icon{font-size:52px;margin-bottom:12px;opacity:0.35}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="hero">
+    <div class="logo-wrap">
+      <div class="logo-icon">⚽</div>
+      <div>
+        <div class="logo-text">FutbolStats Pro</div>
+        <div class="logo-sub">{{ t('subtitle') }}</div>
+      </div>
+    </div>
+    <div class="nav-pills">
+      <button class="pill" :class="{active:tab==='reg'}" @click="tab='reg'">{{ t('tab1') }}</button>
+      <button class="pill" :class="{active:tab==='his'}" @click="tab='his'">{{ t('tab2') }}</button>
+      <button class="pill" :class="{active:tab==='api'}" @click="tab='api'">{{ t('tab3') }}</button>
+      <button class="pill" :class="{active:tab==='sts'}" @click="tab='sts'">{{ t('tab4') }}</button>
+    </div>
+    <button class="lang-toggle" @click="toggleLang">🌍 {{ lang==='es'?'EN':'ES' }}</button>
+  </div>
+
+  <!-- REGISTRAR -->
+  <div v-if="tab==='reg'" class="section">
+    <div class="sec-title">{{ t('f1') }}</div>
+    <div class="card">
+      <div class="match-preview">
+        <div class="team-side">
+          <img v-if="getTeamLogo(form.homeTeam)" :src="getTeamLogo(form.homeTeam)" class="team-logo" :alt="form.homeTeam"
+            onerror="this.style.display='none';this.nextSibling.style.display='flex'"/>
+          <div class="team-logo-fallback" :style="form.homeTeam&&getTeamLogo(form.homeTeam)?'display:none':''">
+            {{ form.homeTeam ? form.homeTeam[0] : '?' }}
+          </div>
+          <div>
+            <div class="team-name-lg">{{ form.homeTeam || t('local') }}</div>
+            <div class="team-role">{{ t('local') }}</div>
+          </div>
+        </div>
+        <div class="score-center">
+          <div class="score-inputs">
+            <input type="number" v-model.number="form.hs" min="0" max="30" class="score-in"
+              :class="{err:errs.score,ok:form.hs!==''&&!errs.score}" @input="vf('score')"/>
+            <span class="score-sep">—</span>
+            <input type="number" v-model.number="form.as" min="0" max="30" class="score-in"
+              :class="{err:errs.score,ok:form.as!==''&&!errs.score}" @input="vf('score')"/>
+          </div>
+          <div class="score-label">{{ t('score') }}</div>
+        </div>
+        <div class="team-side away">
+          <img v-if="getTeamLogo(form.awayTeam)" :src="getTeamLogo(form.awayTeam)" class="team-logo" :alt="form.awayTeam"
+            onerror="this.style.display='none';this.nextSibling.style.display='flex'"/>
+          <div class="team-logo-fallback" :style="form.awayTeam&&getTeamLogo(form.awayTeam)?'display:none':''">
+            {{ form.awayTeam ? form.awayTeam[0] : '?' }}
+          </div>
+          <div>
+            <div class="team-name-lg">{{ form.awayTeam || t('away') }}</div>
+            <div class="team-role">{{ t('away') }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="fgroup">
+          <span class="flabel">{{ t('local') }}</span>
+          <select v-model="form.homeTeam" @change="vf('homeTeam')">
+            <option value="">{{ t('selectTeam') }}</option>
+            <option v-for="tm in teamList" :key="tm.name" :value="tm.name">{{ tm.name }}</option>
+          </select>
+          <span class="ferr">{{ errs.homeTeam }}</span>
+        </div>
+        <div class="fgroup">
+          <span class="flabel">{{ t('away') }}</span>
+          <select v-model="form.awayTeam" @change="vf('awayTeam')">
+            <option value="">{{ t('selectTeam') }}</option>
+            <option v-for="tm in teamList" :key="tm.name" :value="tm.name">{{ tm.name }}</option>
+          </select>
+          <span class="ferr">{{ errs.awayTeam }}</span>
+        </div>
+        <div class="fgroup">
+          <span class="flabel">{{ t('fdate') }}</span>
+          <input v-model="form.date" placeholder="DD/MM/YYYY"
+            :class="{err:errs.date,ok:form.date&&!errs.date}" @input="vf('date')"/>
+          <span class="ferr">{{ errs.date }}</span>
+        </div>
+        <div class="fgroup">
+          <span class="flabel">{{ t('stadium') }}</span>
+          <input v-model="form.stadium" :placeholder="t('stadPh')"
+            :class="{err:errs.stadium,ok:form.stadium&&!errs.stadium}" @input="vf('stadium')"/>
+          <span class="ferr">{{ errs.stadium }}</span>
+        </div>
+        <div class="fgroup">
+          <span class="flabel">{{ t('referee') }}</span>
+          <input v-model="form.referee" :placeholder="t('refPh')"
+            :class="{err:errs.referee,ok:form.referee&&!errs.referee}" @input="vf('referee')"/>
+          <span class="ferr">{{ errs.referee }}</span>
+        </div>
+        <div class="fgroup">
+          <span class="flabel">{{ t('league') }}</span>
+          <select v-model="form.league">
+            <option value="Liga1">Liga 1 Perú</option>
+            <option value="PL">Premier League</option>
+            <option value="LaLiga">La Liga</option>
+            <option value="UCL">Champions League</option>
+            <option value="SerieA">Serie A</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="rx-panel">
+        <div class="rx-hdr">{{ t('rxTitle') }}</div>
+        <div v-for="r in rxRules" :key="r.k" class="rx-item">
+          <span class="rx-dot" :class="r.ok?'rx-ok':'rx-no'"></span>
+          <span :style="{color:r.ok?'var(--txt)':'var(--muted)'}">{{ r.label }}</span>
+        </div>
+      </div>
+
+      <div style="margin-top:18px;display:flex;gap:12px;align-items:center">
+        <button class="btn btn-green" @click="save">{{ t('saveBtn') }}</button>
+        <button class="btn btn-ghost" @click="reset">{{ t('clearBtn') }}</button>
+        <span style="margin-left:auto;font-size:11px;color:var(--muted)">{{ t('txInfo') }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- HISTORIAL -->
+  <div v-if="tab==='his'" class="section">
+    <div class="sec-title">{{ t('f2') }} <span style="font-size:14px;font-weight:400;color:var(--muted)">({{ matches.length }})</span></div>
+    <div v-if="matches.length===0" class="empty-state">
+      <div class="empty-icon">📋</div>
+      <div>{{ t('noMatches') }}</div>
+    </div>
+    <div v-for="m in [...matches].reverse()" :key="m.id" class="mhc">
+      <div class="mhc-body">
+        <div class="mhc-team">
+          <img v-if="getTeamLogo(m.homeTeam)" :src="getTeamLogo(m.homeTeam)" class="mhc-logo"
+            onerror="this.style.display='none';this.nextSibling.style.display='flex'"/>
+          <div class="mhc-logo-fb" :style="getTeamLogo(m.homeTeam)?'display:none':''">{{ m.homeTeam[0] }}</div>
+          <span class="mhc-name">{{ m.homeTeam }}</span>
+        </div>
+        <div class="mhc-score-wrap">
+          <div class="mhc-score">{{ m.hs }} — {{ m.as }}</div>
+          <span class="badge" :class="resultBadge(m)">{{ resultLabel(m) }}</span>
+        </div>
+        <div class="mhc-team away">
+          <img v-if="getTeamLogo(m.awayTeam)" :src="getTeamLogo(m.awayTeam)" class="mhc-logo"
+            onerror="this.style.display='none';this.nextSibling.style.display='flex'"/>
+          <div class="mhc-logo-fb" :style="getTeamLogo(m.awayTeam)?'display:none':''">{{ m.awayTeam[0] }}</div>
+          <span class="mhc-name">{{ m.awayTeam }}</span>
+        </div>
+      </div>
+      <div class="mhc-footer">
+        <span>📅 {{ m.date }} &nbsp;·&nbsp; 🏟️ {{ m.stadium }}</span>
+        <span>👤 {{ m.referee }} &nbsp;·&nbsp; 🏆 {{ m.league }}</span>
+        <button class="btn btn-red" @click="del(m.id)">{{ t('del') }}</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- API -->
+  <div v-if="tab==='api'" class="section">
+    <div class="sec-title">{{ t('f3') }}</div>
+    <div style="display:flex;gap:12px;align-items:center;margin-bottom:18px">
+      <span class="api-status-pill" :class="apiSrc==='live'?'api-live':'api-demo'">
+        {{ apiSrc==='live'?'● Live API':'● Demo Data' }}
+      </span>
+      <button class="btn btn-green" style="padding:8px 18px;font-size:12px" @click="fetchApi" :disabled="apiLoading">
+        <span v-if="apiLoading" class="spinner"></span>
+        <span v-else>{{ t('refresh') }}</span>
+      </button>
+      <span style="font-size:11px;color:var(--muted)">TheSportsDB Free API</span>
+    </div>
+    <div class="api-cols">
+      <div class="card-sm">
+        <div class="api-card-hdr">
+          <span>{{ t('standings') }}</span>
+          <img src="https://upload.wikimedia.org/wikipedia/en/f/f2/Premier_League_Logo.svg" style="height:24px" alt="PL"
+            onerror="this.style.display='none'"/>
+        </div>
+        <div v-if="apiLoading" style="text-align:center;padding:24px"><span class="spinner"></span></div>
+        <div v-for="(s,i) in standings" :key="i" class="league-row">
+          <span class="lpos">{{ i+1 }}</span>
+          <img :src="s.logo" class="llogo" onerror="this.style.display='none';this.nextSibling.style.display='flex'"/>
+          <div class="llogo-fb" :style="s.logo?'display:none':''">{{ s.team[0] }}</div>
+          <div style="flex:1">
+            <div class="lname">{{ s.team }}</div>
+            <div class="lsub">{{ s.played }} {{ t('pj') }} · {{ s.w }}G {{ s.d }}E {{ s.l }}P</div>
+          </div>
+          <div style="text-align:right">
+            <div class="lpts">{{ s.points }}</div>
+            <div class="lsub">{{ t('pts') }}</div>
+          </div>
+        </div>
+      </div>
+      <div class="card-sm">
+        <div class="api-card-hdr">
+          <span>{{ t('scorers') }}</span>
+          <span style="font-size:11px;color:var(--muted)">Temp. 2023-24</span>
+        </div>
+        <div v-for="(s,i) in scorers" :key="i" class="league-row">
+          <span class="lpos">{{ i+1 }}</span>
+          <img :src="s.flag" class="llogo" onerror="this.style.display='none';this.nextSibling.style.display='flex'"/>
+          <div class="llogo-fb" :style="s.flag?'display:none':''">{{ s.player[0] }}</div>
+          <div style="flex:1">
+            <div class="lname">{{ s.player }}</div>
+            <div class="lsub">{{ s.team }}</div>
+          </div>
+          <div style="text-align:right">
+            <div class="lpts">{{ s.goals }}</div>
+            <div class="lsub">{{ t('goals') }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:14px;padding:12px 16px;background:var(--bg2);border:1px solid var(--border);border-radius:8px;font-size:11px;color:var(--muted)">
+      <strong style="color:var(--txt)">API REST usada:</strong>
+      <code style="color:var(--accent);margin-left:8px">https://www.thesportsdb.com/api/v1/json/3/lookuptable.php?l=4328</code>
+    </div>
+  </div>
+
+  <!-- STATS + TX -->
+  <div v-if="tab==='sts'" class="section">
+    <div class="sec-title">{{ t('f4') }}</div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-n">{{ matches.length }}</div><div class="stat-l">{{ t('total') }}</div></div>
+      <div class="stat-card"><div class="stat-n">{{ totalGoals }}</div><div class="stat-l">{{ t('goles') }}</div></div>
+      <div class="stat-card"><div class="stat-n">{{ avgGoals }}</div><div class="stat-l">{{ t('avg') }}</div></div>
+      <div class="stat-card"><div class="stat-n">{{ txLog.length }}</div><div class="stat-l">{{ t('txTotal') }}</div></div>
+    </div>
+
+    <div class="sec-title">{{ t('txLog') }}</div>
+    <div class="card-sm">
+      <div v-if="!txLog.length" class="empty-state" style="padding:20px">
+        <div style="font-size:11px">{{ t('noTx') }}</div>
+      </div>
+      <div v-for="tx in [...txLog].reverse()" :key="tx.id" class="tx-row">
+        <span class="tx-d" :class="'tx-'+tx.type+'-d'"></span>
+        <span class="tx-t">{{ tx.time }}</span>
+        <span style="flex:1">{{ tx.msg }}</span>
+        <span class="tx-s" :class="tx.type==='ok'?'tx-s-ok':tx.type==='rb'?'tx-s-rb':'tx-s-err'">{{ tx.status }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOASTS -->
+  <div class="toast-wrap">
+    <div v-for="t2 in toasts" :key="t2.id" class="toast" :class="t2.type==='ok'?'toast-ok':'toast-err'">{{ t2.msg }}</div>
+  </div>
+</div>
+
+<script>
+const{createApp,ref,computed,onMounted}=Vue;
+
+// ============================================================
+// EQUIPOS con logos reales (Wikipedia - dominio público)
+// ============================================================
+const TEAMS=[
+  {name:'Alianza Lima',logo:'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Club_Alianza_Lima_logo.png/200px-Club_Alianza_Lima_logo.png'},
+  {name:'Universitario',logo:'https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/Universitario_de_Deportes_logo.png/200px-Universitario_de_Deportes_logo.png'},
+  {name:'Sporting Cristal',logo:'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b9/Sporting_Cristal_logo.svg/200px-Sporting_Cristal_logo.svg.png'},
+  {name:'Real Madrid',logo:'https://upload.wikimedia.org/wikipedia/en/5/56/Real_Madrid_CF.svg'},
+  {name:'FC Barcelona',logo:'https://upload.wikimedia.org/wikipedia/en/4/47/FC_Barcelona_%28crest%29.svg'},
+  {name:'Manchester City',logo:'https://upload.wikimedia.org/wikipedia/en/e/eb/Manchester_City_FC_badge.svg'},
+  {name:'Liverpool',logo:'https://upload.wikimedia.org/wikipedia/en/0/0c/Liverpool_FC.svg'},
+  {name:'Arsenal',logo:'https://upload.wikimedia.org/wikipedia/en/5/53/Arsenal_FC.svg'},
+  {name:'Bayern Munich',logo:'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1b/FC_Bayern_M%C3%BCnchen_logo_%282002%E2%80%932017%29.svg/200px-FC_Bayern_M%C3%BCnchen_logo_%282002%E2%80%932017%29.svg.png'},
+  {name:'Juventus',logo:'https://upload.wikimedia.org/wikipedia/commons/thumb/b/bc/Juventus_FC_%282017%29.svg/200px-Juventus_FC_%282017%29.svg.png'},
+  {name:'Atletico Madrid',logo:'https://upload.wikimedia.org/wikipedia/en/f/f4/Atletico_Madrid_2017_logo.svg'},
+  {name:'Chelsea',logo:'https://upload.wikimedia.org/wikipedia/en/c/cc/Chelsea_FC.svg'},
+];
+
+// ============================================================
+// VALIDADORES REGEX (requerimiento del curso)
+// ============================================================
+const REGEX={
+  team:/^[a-zA-ZáéíóúÁÉÍÓÚüÜñÑ\s\-\.FC]{2,30}$/,
+  date:/^(0[1-9]|[12]\d|3[01])\/(0[1-9]|1[0-2])\/\d{4}$/,
+  score:/^([0-9]|[12]\d|30)$/,
+  stadium:/^[a-zA-ZáéíóúÁÉÍÓÚüÜñÑ\s0-9\-\.]{3,40}$/,
+  referee:/^[a-zA-ZáéíóúÁÉÍÓÚüÜñÑ\s\.]{3,35}$/,
+};
+
+// ============================================================
+// INTERNACIONALIZACIÓN i18n (requerimiento del curso)
+// ============================================================
+const I18={
+  es:{
+    subtitle:'Gestor de Partidos',
+    tab1:'Registrar',tab2:'Historial',tab3:'Liga API',tab4:'Estadísticas',
+    f1:'NUEVO PARTIDO',f2:'HISTORIAL DE PARTIDOS',f3:'DATOS EN VIVO — API REST',f4:'ESTADÍSTICAS GENERALES',
+    local:'Equipo Local',away:'Equipo Visitante',selectTeam:'Selecciona un equipo...',
+    score:'Marcador',fdate:'Fecha del partido',stadium:'Estadio',stadPh:'Ej: Estadio Nacional',
+    referee:'Árbitro',refPh:'Nombre completo del árbitro',league:'Liga',
+    saveBtn:'Guardar Partido',clearBtn:'Limpiar',txInfo:'Con control de transacción',
+    rxTitle:'Validadores Regex activos',
+    noMatches:'Aún no hay partidos. ¡Registra el primero!',del:'Eliminar',
+    standings:'Tabla — Premier League',scorers:'Goleadores',pj:'PJ',pts:'pts',goals:'goles',refresh:'Actualizar API',
+    total:'Partidos registrados',goles:'Goles totales',avg:'Promedio de goles',txTotal:'Transacciones',
+    txLog:'LOG DE TRANSACCIONES',noTx:'Aún no hay transacciones registradas',
+    errTeam:'Solo letras, espacios y guiones (3-30 chars)',errDate:'Formato requerido: DD/MM/YYYY',
+    errScore:'Número entre 0 y 30',errStad:'Estadio inválido (3-40 chars)',errRef:'Solo letras (3-35 chars)',
+    COMMIT:'COMMIT',ROLLBACK:'ROLLBACK',DEL:'ELIMINADO',
+    msgOk:'✓ Partido guardado con éxito',msgRb:'✗ Rollback: datos inválidos',msgDel:'Partido eliminado del historial',
+    rxTeamH:'Equipo local válido',rxTeamA:'Equipo visitante válido',rxDate:'Formato de fecha OK',
+    rxStad:'Estadio válido',rxRef:'Árbitro válido',rxScore:'Marcador válido',
+  },
+  en:{
+    subtitle:'Match Manager',
+    tab1:'Register',tab2:'History',tab3:'League API',tab4:'Statistics',
+    f1:'NEW MATCH',f2:'MATCH HISTORY',f3:'LIVE DATA — REST API',f4:'GENERAL STATISTICS',
+    local:'Home Team',away:'Away Team',selectTeam:'Select a team...',
+    score:'Score',fdate:'Match date',stadium:'Stadium',stadPh:'E.g: Wembley Stadium',
+    referee:'Referee',refPh:'Referee full name',league:'League',
+    saveBtn:'Save Match',clearBtn:'Clear',txInfo:'With transaction control',
+    rxTitle:'Active Regex validators',
+    noMatches:'No matches yet. Register the first one!',del:'Delete',
+    standings:'Table — Premier League',scorers:'Top Scorers',pj:'GP',pts:'pts',goals:'goals',refresh:'Refresh API',
+    total:'Registered matches',goles:'Total goals',avg:'Goals average',txTotal:'Transactions',
+    txLog:'TRANSACTION LOG',noTx:'No transactions registered yet',
+    errTeam:'Letters, spaces, hyphens (3-30 chars)',errDate:'Required format: DD/MM/YYYY',
+    errScore:'Number between 0 and 30',errStad:'Invalid stadium (3-40 chars)',errRef:'Letters only (3-35 chars)',
+    COMMIT:'COMMIT',ROLLBACK:'ROLLBACK',DEL:'DELETED',
+    msgOk:'✓ Match saved successfully',msgRb:'✗ Rollback: invalid data',msgDel:'Match removed from history',
+    rxTeamH:'Valid home team',rxTeamA:'Valid away team',rxDate:'Date format OK',
+    rxStad:'Valid stadium',rxRef:'Valid referee',rxScore:'Valid score',
+  }
+};
+
+const PLLogos={
+  'Manchester City':'https://upload.wikimedia.org/wikipedia/en/e/eb/Manchester_City_FC_badge.svg',
+  'Arsenal':'https://upload.wikimedia.org/wikipedia/en/5/53/Arsenal_FC.svg',
+  'Liverpool':'https://upload.wikimedia.org/wikipedia/en/0/0c/Liverpool_FC.svg',
+  'Aston Villa':'https://upload.wikimedia.org/wikipedia/en/f/f9/Aston_Villa_FC_crest_%282016%29.svg',
+  'Tottenham':'https://upload.wikimedia.org/wikipedia/en/b/b4/Tottenham_Hotspur.svg',
+  'Chelsea':'https://upload.wikimedia.org/wikipedia/en/c/cc/Chelsea_FC.svg',
+};
+
+createApp({
+  setup(){
+    const lang=ref('es');
+    const tab=ref('reg');
+    const matches=ref([]);
+    const txLog=ref([]);
+    const toasts=ref([]);
+    const apiLoading=ref(false);
+    const apiSrc=ref('mock');
+    const standings=ref([]);
+    const scorers=ref([]);
+    const form=ref({homeTeam:'',awayTeam:'',date:'',stadium:'',hs:'',as:'',league:'Liga1',referee:''});
+    const errs=ref({});
+
+    const t=k=>I18[lang.value][k]||k;
+    const toggleLang=()=>lang.value=lang.value==='es'?'en':'es';
+    const teamList=TEAMS;
+    const getTeamLogo=name=>{const tm=TEAMS.find(x=>x.name===name);return tm?tm.logo:null;};
+    const totalGoals=computed(()=>matches.value.reduce((s,m)=>s+Number(m.hs)+Number(m.as),0));
+    const avgGoals=computed(()=>matches.value.length?(totalGoals.value/matches.value.length).toFixed(1):0);
+
+    const rxRules=computed(()=>[
+      {k:'ht',label:t('rxTeamH'),ok:REGEX.team.test(form.value.homeTeam)},
+      {k:'at',label:t('rxTeamA'),ok:REGEX.team.test(form.value.awayTeam)},
+      {k:'dt',label:t('rxDate'),ok:REGEX.date.test(form.value.date)},
+      {k:'st',label:t('rxStad'),ok:REGEX.stadium.test(form.value.stadium)},
+      {k:'rf',label:t('rxRef'),ok:REGEX.referee.test(form.value.referee)},
+      {k:'sc',label:t('rxScore'),ok:REGEX.score.test(String(form.value.hs))&&REGEX.score.test(String(form.value.as))},
+    ]);
+
+    const vf=field=>{
+      const f=form.value;
+      if(field==='homeTeam')errs.value.homeTeam=REGEX.team.test(f.homeTeam)?'':t('errTeam');
+      if(field==='awayTeam')errs.value.awayTeam=REGEX.team.test(f.awayTeam)?'':t('errTeam');
+      if(field==='date')errs.value.date=REGEX.date.test(f.date)?'':t('errDate');
+      if(field==='stadium')errs.value.stadium=REGEX.stadium.test(f.stadium)?'':t('errStad');
+      if(field==='referee')errs.value.referee=REGEX.referee.test(f.referee)?'':t('errRef');
+      if(field==='score')errs.value.score=(REGEX.score.test(String(f.hs))&&REGEX.score.test(String(f.as)))?'':t('errScore');
+    };
+    const validateAll=()=>{
+      ['homeTeam','awayTeam','date','stadium','referee','score'].forEach(vf);
+      return !Object.values(errs.value).some(e=>e);
+    };
+
+    const addTx=(type,msg,status)=>{
+      const time=new Date().toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+      txLog.value.push({id:Date.now()+''+Math.random(),type,msg,status,time});
+    };
+    const showToast=(msg,type)=>{
+      const id=Date.now();
+      toasts.value.push({id,msg,type});
+      setTimeout(()=>toasts.value=toasts.value.filter(x=>x.id!==id),3500);
+    };
+
+    // ============================================================
+    // CONTROL DE TRANSACCIONES (requerimiento del curso)
+    // Patrón: BEGIN → VALIDATE → COMMIT o ROLLBACK
+    // ============================================================
+    const save=()=>{
+      const txId='TX-'+Date.now().toString().slice(-5);
+      addTx('ok',`BEGIN ${txId} — ${form.value.homeTeam||'?'} vs ${form.value.awayTeam||'?'}`,'INICIO');
+      if(!validateAll()){
+        addTx('err',`${txId} — Validación de campos fallida`,t('ROLLBACK'));
+        showToast(t('msgRb'),'err');
+        return;
+      }
+      const m={id:Date.now(),...JSON.parse(JSON.stringify(form.value))};
+      matches.value.push(m);
+      addTx('ok',`${txId} — ${m.homeTeam} ${m.hs}:${m.as} ${m.awayTeam} [${m.league}]`,t('COMMIT'));
+      showToast(t('msgOk'),'ok');
+      reset();
+    };
+
+    const del=id=>{
+      const m=matches.value.find(x=>x.id===id);
+      if(m){
+        matches.value=matches.value.filter(x=>x.id!==id);
+        addTx('rb',`DEL — ${m.homeTeam} ${m.hs}:${m.as} ${m.awayTeam}`,t('DEL'));
+        showToast(t('msgDel'),'err');
+      }
+    };
+    const reset=()=>{
+      form.value={homeTeam:'',awayTeam:'',date:'',stadium:'',hs:'',as:'',league:'Liga1',referee:''};
+      errs.value={};
+    };
+
+    const resultBadge=m=>Number(m.hs)>Number(m.as)?'badge-h':Number(m.as)>Number(m.hs)?'badge-a':'badge-d';
+    const resultLabel=m=>Number(m.hs)>Number(m.as)?t('local'):Number(m.as)>Number(m.hs)?t('away'):'Empate';
+
+    // ============================================================
+    // API REST — TheSportsDB (gratuita, sin API key)
+    // ============================================================
+    const fetchApi=async()=>{
+      apiLoading.value=true;
+      try{
+        const r=await fetch('https://www.thesportsdb.com/api/v1/json/3/lookuptable.php?l=4328&s=2023-2024');
+        if(!r.ok)throw new Error('HTTP error');
+        const d=await r.json();
+        if(d.table&&d.table.length){
+          standings.value=d.table.slice(0,6).map(x=>({
+            team:x.strTeam,played:x.intPlayed,points:x.intPoints,
+            w:x.intWin,d:x.intDraw,l:x.intLoss,logo:PLLogos[x.strTeam]||null
+          }));
+          apiSrc.value='live';
+        }else throw new Error('No data');
+      }catch(e){
+        standings.value=[
+          {team:'Manchester City',played:38,points:91,w:28,d:7,l:3,logo:PLLogos['Manchester City']},
+          {team:'Arsenal',played:38,points:89,w:28,d:5,l:5,logo:PLLogos['Arsenal']},
+          {team:'Liverpool',played:38,points:82,w:24,d:10,l:4,logo:PLLogos['Liverpool']},
+          {team:'Aston Villa',played:38,points:76,w:20,d:8,l:10,logo:PLLogos['Aston Villa']},
+          {team:'Tottenham',played:38,points:66,w:20,d:6,l:12,logo:PLLogos['Tottenham']},
+          {team:'Chelsea',played:38,points:63,w:18,d:9,l:11,logo:PLLogos['Chelsea']},
+        ];
+        apiSrc.value='mock';
+      }
+      scorers.value=[
+        {player:'Erling Haaland',team:'Manchester City',goals:27,flag:'https://flagcdn.com/w40/no.png'},
+        {player:'Cole Palmer',team:'Chelsea',goals:22,flag:'https://flagcdn.com/w40/gb-eng.png'},
+        {player:'Alexander Isak',team:'Newcastle',goals:21,flag:'https://flagcdn.com/w40/se.png'},
+        {player:'Ollie Watkins',team:'Aston Villa',goals:19,flag:'https://flagcdn.com/w40/gb-eng.png'},
+        {player:'Jarrod Bowen',team:'West Ham',goals:16,flag:'https://flagcdn.com/w40/gb-eng.png'},
+      ];
+      apiLoading.value=false;
+    };
+
+    onMounted(fetchApi);
+
+    return{lang,tab,form,errs,matches,txLog,toasts,apiLoading,apiSrc,standings,scorers,
+      teamList,t,toggleLang,getTeamLogo,totalGoals,avgGoals,rxRules,vf,save,del,reset,
+      resultBadge,resultLabel,fetchApi};
+  }
+}).mount('#app');
+</script>
+</body>
+</html>
